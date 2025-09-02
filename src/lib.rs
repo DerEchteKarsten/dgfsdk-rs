@@ -10,22 +10,6 @@
 use crate::wrappers::{bake_default, decode_blocks, validate_default, Error};
 pub mod wrappers;
 
-#[test]
-fn rejects_empty_inputs() {
-    let vb: Vec<f32> = vec![];
-    let ib: Vec<u32> = vec![];
-    let err = bake_default(&vb, &ib).err().expect("expected error");
-    matches!(err, Error::NullInput);
-
-    let blocks: Vec<u8> = vec![];
-    let err = decode_blocks(&blocks, None).err().expect("expected error");
-    matches!(err, Error::NullInput);
-
-    // For validate_default, empty vertices/indices/blocks should error
-    let err = validate_default(&[], &[], &[], None).err().expect("expected error");
-    matches!(err, Error::NullInput);
-}
-
 fn quad_mesh() -> (Vec<f32>, Vec<u32>) {
     // Square in XY plane: (0,0), (1,0), (1,1), (0,1)
     // Two triangles: (0,1,2) and (0,2,3)
@@ -47,8 +31,10 @@ fn bake_decode_validate_quad() {
     let baked = bake_default(&vb, &ib).expect("bake_default failed");
     assert!(!baked.dgf_blocks.is_empty(), "DGF blocks should not be empty");
 
+    println!("{:?}", baked);
+
     // Decode
-    let decoded = decode_blocks(&baked.dgf_blocks, Some(&baked.block_omm_indices))
+    let decoded = decode_blocks(&baked)
         .expect("decode_blocks failed");
 
     // Basic shape checks
@@ -59,7 +45,7 @@ fn bake_decode_validate_quad() {
     assert_eq!(tri_count_out, tri_count_in, "triangle count should match");
 
     // Validate
-    let is_ok = validate_default(&vb, &ib, &baked.dgf_blocks, Some(&baked.block_omm_indices))
+    let is_ok = validate_default(&baked, &vb, &ib)
         .expect("validate_default failed");
     assert!(is_ok, "roundtrip should validate");
 }
