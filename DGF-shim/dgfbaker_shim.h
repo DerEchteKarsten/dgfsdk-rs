@@ -3,9 +3,7 @@
 #include <stddef.h>
 #include "DGFBaker.h"
 
-#ifdef __cplusplus
 extern "C" {
-#endif
 
 typedef struct {
     uint8_t* dgf_blocks;
@@ -37,7 +35,7 @@ typedef struct {
     uint32_t* prim_ids;
     size_t prim_ids_len; // count of u32 (per tri)
 
-    TriangleAttributes* attirbutes;
+    DGFBaker::TriangleAttributes* attirbutes;
     size_t attirbutes_len; 
 } dgfbaker_decoded_c;
 
@@ -60,6 +58,4 @@ int dgfbaker_validate_default(
 void dgfbaker_output_free(dgfbaker_output_c* out);
 void dgfbaker_decoded_free(dgfbaker_decoded_c* out);
 
-#ifdef __cplusplus
 }
-#endif

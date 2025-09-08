@@ -49,9 +49,17 @@ int dgfbaker_bake_default(
 int dgfbaker_decode_blocks(const dgfbaker_output_c* in, dgfbaker_decoded_c* out)
 {
     try {
-        if (!dgf_blocks || !out) return 1;
+        if (!in->dgf_blocks || !out) return 1;
 
-        DecodedMesh dm = DecodeDGF(in);
+        BakerOutput output = BakerOutput(
+            std::vector<uint8_t>(in->dgf_blocks, in->dgf_blocks + in->dgf_blocks_len),
+            std::vector<TriangleRemapInfo>(in->remap_info, in->remap_info + in->remap_info_len),
+            std::vector<int32_t>(in->block_omm_indices, in->block_omm_indices + in->block_omm_indices_len),
+            std::vector<uint32_t>(in->vertex_table, in->vertex_table + in->vertex_table_len),
+            std::vector<uint32_t>(in->cluster_table, in->cluster_table + in->cluster_table_len)
+        );
+
+        DecodedMesh dm = DGFBaker::DecodeDGF(output);
 
         out->quant_factors = dm.m_quantFactor.data();
         out->quant_factors_len = dm.m_quantFactor.size();
