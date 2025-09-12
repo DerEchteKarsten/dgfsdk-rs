@@ -49,7 +49,7 @@ struct dgfbaker_decoded_c {
     prim_ids_len: usize,
 }
 
-extern "C" {
+unsafe extern "C" {
     fn dgfbaker_bake_default(
         vertices: *const f32, num_vertices: usize,
         indices: *const u32, num_tris: usize,

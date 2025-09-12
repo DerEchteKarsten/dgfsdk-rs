@@ -1,16 +1,8 @@
 [package]
-name = "dgfbaker-bindings"
+name = "dgfsdk-rs"
 version = "0.1.0"
-edition = "2021"
-links = "dgfbaker"
+edition = "2024"
 build = "build.rs"
-license = "MIT OR Apache-2.0"
-description = "Rust FFI bindings for DGFBaker.h (DGF SDK) generated via bindgen at build time."
-
-[lib]
-name = "dgfbaker"
-path = "src/lib.rs"
-crate-type = ["rlib"]
 
 [build-dependencies]
 cc = "1.2.35"

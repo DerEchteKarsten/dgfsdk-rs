@@ -17,7 +17,7 @@ fn main() {
         .status()
         .expect("Failed to run make");
     println!("recompiling!!!");
-    println!("cargo:rustc-link-search=./build");
+    println!("cargo:rustc-link-search=./dgfsdk-rs/build");
     println!("cargo:rustc-link-lib=static=DGFBaker");
     println!("cargo:rustc-link-lib=dylib=stdc++");  
 }
