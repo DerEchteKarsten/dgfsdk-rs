@@ -19,5 +19,5 @@ fn main() {
     println!("recompiling!!!");
     println!("cargo:rustc-link-search=./dgfsdk-rs/build");
     println!("cargo:rustc-link-lib=static=DGFBaker");
-    println!("cargo:rustc-link-lib=dylib=stdc++");  
+    println!("cargo:rustc-link-lib=dylib=stdc++");
 }

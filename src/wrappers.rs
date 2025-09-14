@@ -21,17 +21,16 @@ struct dgfbaker_output_c {
 #[allow(non_camel_case_types)]
 #[repr(C)]
 #[derive(Debug)]
-pub struct TriangleRemapInfo
-{
-    pub InputPrimIndex: u32,  // For each output triangle, which input triangle was it?
-    pub IndexRotation: [u8; 3],   // For each vertex of this triangle, which input vertex was it (0,1, or 2)
+pub struct TriangleRemapInfo {
+    pub InputPrimIndex: u32, // For each output triangle, which input triangle was it?
+    pub IndexRotation: [u8; 3], // For each vertex of this triangle, which input vertex was it (0,1, or 2)
 }
 
 #[repr(C)]
 #[derive(Debug)]
 pub struct TrinagleAttributes {
     geom_id: u32,
-    omm_index: i32,    
+    omm_index: i32,
 }
 
 #[allow(non_camel_case_types)]
@@ -51,21 +50,25 @@ struct dgfbaker_decoded_c {
 
 unsafe extern "C" {
     fn dgfbaker_bake_default(
-        vertices: *const f32, num_vertices: usize,
-        indices: *const u32, num_tris: usize,
-        out: *mut dgfbaker_output_c
+        vertices: *const f32,
+        num_vertices: usize,
+        indices: *const u32,
+        num_tris: usize,
+        out: *mut dgfbaker_output_c,
     ) -> ::std::os::raw::c_int;
 
     fn dgfbaker_decode_blocks(
         input: *const dgfbaker_output_c,
-        out: *mut dgfbaker_decoded_c
+        out: *mut dgfbaker_decoded_c,
     ) -> ::std::os::raw::c_int;
 
     fn dgfbaker_validate_default(
         bo: *const dgfbaker_output_c,
-        vertices: *const f32, num_vertices: usize,
-        indices: *const u32, num_tris: usize,
-        is_valid: *mut ::std::os::raw::c_int
+        vertices: *const f32,
+        num_vertices: usize,
+        indices: *const u32,
+        num_tris: usize,
+        is_valid: *mut ::std::os::raw::c_int,
     ) -> ::std::os::raw::c_int;
 
     fn dgfbaker_output_free(out: *mut dgfbaker_output_c);
@@ -86,13 +89,29 @@ impl BakeOutput {
         dgfbaker_output_c {
             dgf_blocks: self.dgf_blocks.as_ptr() as *mut u8,
             dgf_blocks_len: self.dgf_blocks.len(),
-            triangle_remap: if self.triangle_remap.is_empty() {std::ptr::null_mut()} else {self.triangle_remap.as_ptr() as *mut TriangleRemapInfo},
+            triangle_remap: if self.triangle_remap.is_empty() {
+                std::ptr::null_mut()
+            } else {
+                self.triangle_remap.as_ptr() as *mut TriangleRemapInfo
+            },
             triangle_remap_len: self.triangle_remap.len(),
-            block_omm_indices: if self.block_omm_indices.is_empty() {std::ptr::null_mut()} else {self.block_omm_indices.as_ptr() as *mut i32},
+            block_omm_indices: if self.block_omm_indices.is_empty() {
+                std::ptr::null_mut()
+            } else {
+                self.block_omm_indices.as_ptr() as *mut i32
+            },
             block_omm_indices_len: self.block_omm_indices.len(),
-            vertex_table: if self.vertex_table.is_empty() {std::ptr::null_mut()} else {self.vertex_table.as_ptr() as *mut u32},
+            vertex_table: if self.vertex_table.is_empty() {
+                std::ptr::null_mut()
+            } else {
+                self.vertex_table.as_ptr() as *mut u32
+            },
             vertex_table_len: self.vertex_table.len(),
-            cluster_table: if self.cluster_table.is_empty() {std::ptr::null_mut()} else {self.cluster_table.as_ptr() as *mut u32},
+            cluster_table: if self.cluster_table.is_empty() {
+                std::ptr::null_mut()
+            } else {
+                self.cluster_table.as_ptr() as *mut u32
+            },
             cluster_table_len: self.cluster_table.len(),
         }
     }
@@ -100,10 +119,10 @@ impl BakeOutput {
 
 #[derive(Debug)]
 pub struct DecodedMesh {
-    pub vertices: Vec<f32>,     // 3 floats per vertex
-    pub indices: Vec<u32>,      // 3 indices per triangle
-    pub quant_factors: Vec<i8>, // per-vertex factor
-    pub prim_ids: Vec<u32>,     // per-triangle
+    pub vertices: Vec<f32>,                  // 3 floats per vertex
+    pub indices: Vec<u32>,                   // 3 indices per triangle
+    pub quant_factors: Vec<i8>,              // per-vertex factor
+    pub prim_ids: Vec<u32>,                  // per-triangle
     pub attributes: Vec<TrinagleAttributes>, // per-triangle
 }
 
@@ -137,7 +156,13 @@ pub fn bake_default(vertices: &[f32], indices: &[u32]) -> Result<BakeOutput> {
     };
 
     let code = unsafe {
-        dgfbaker_bake_default(vertices.as_ptr(), num_vertices, indices.as_ptr(), num_tris, &mut c_out)
+        dgfbaker_bake_default(
+            vertices.as_ptr(),
+            num_vertices,
+            indices.as_ptr(),
+            num_tris,
+            &mut c_out,
+        )
     };
     if code != 0 {
         return Err(Error::Ffi(code));
@@ -145,11 +170,47 @@ pub fn bake_default(vertices: &[f32], indices: &[u32]) -> Result<BakeOutput> {
 
     unsafe {
         let out = BakeOutput {
-            dgf_blocks: Vec::from_raw_parts(c_out.dgf_blocks, c_out.dgf_blocks_len, c_out.dgf_blocks_len),
-            triangle_remap: if c_out.triangle_remap == std::ptr::null_mut() {vec![]} else {Vec::from_raw_parts(c_out.triangle_remap, c_out.triangle_remap_len, c_out.triangle_remap_len)},
-            block_omm_indices: if c_out.block_omm_indices == std::ptr::null_mut() {vec![]} else {Vec::from_raw_parts(c_out.block_omm_indices, c_out.block_omm_indices_len, c_out.block_omm_indices_len)},
-            vertex_table: if c_out.vertex_table == std::ptr::null_mut() {vec![]} else {Vec::from_raw_parts(c_out.vertex_table, c_out.vertex_table_len, c_out.vertex_table_len)},
-            cluster_table: if c_out.cluster_table == std::ptr::null_mut() {vec![]} else {Vec::from_raw_parts(c_out.cluster_table, c_out.cluster_table_len, c_out.cluster_table_len)},
+            dgf_blocks: Vec::from_raw_parts(
+                c_out.dgf_blocks,
+                c_out.dgf_blocks_len,
+                c_out.dgf_blocks_len,
+            ),
+            triangle_remap: if c_out.triangle_remap == std::ptr::null_mut() {
+                vec![]
+            } else {
+                Vec::from_raw_parts(
+                    c_out.triangle_remap,
+                    c_out.triangle_remap_len,
+                    c_out.triangle_remap_len,
+                )
+            },
+            block_omm_indices: if c_out.block_omm_indices == std::ptr::null_mut() {
+                vec![]
+            } else {
+                Vec::from_raw_parts(
+                    c_out.block_omm_indices,
+                    c_out.block_omm_indices_len,
+                    c_out.block_omm_indices_len,
+                )
+            },
+            vertex_table: if c_out.vertex_table == std::ptr::null_mut() {
+                vec![]
+            } else {
+                Vec::from_raw_parts(
+                    c_out.vertex_table,
+                    c_out.vertex_table_len,
+                    c_out.vertex_table_len,
+                )
+            },
+            cluster_table: if c_out.cluster_table == std::ptr::null_mut() {
+                vec![]
+            } else {
+                Vec::from_raw_parts(
+                    c_out.cluster_table,
+                    c_out.cluster_table_len,
+                    c_out.cluster_table_len,
+                )
+            },
         };
         // Ownership transferred to Rust; don't free via C.
         Ok(out)
@@ -170,9 +231,8 @@ pub fn decode_blocks(input: &BakeOutput) -> Result<DecodedMesh> {
         attributes_len: 0,
     };
 
-    let code = unsafe {
-        dgfbaker_decode_blocks(&input.to_c() as *const dgfbaker_output_c, &mut c_out)
-    };
+    let code =
+        unsafe { dgfbaker_decode_blocks(&input.to_c() as *const dgfbaker_output_c, &mut c_out) };
     if code != 0 {
         return Err(Error::Ffi(code));
     }
@@ -181,9 +241,17 @@ pub fn decode_blocks(input: &BakeOutput) -> Result<DecodedMesh> {
         let out = DecodedMesh {
             vertices: Vec::from_raw_parts(c_out.vertices, c_out.vertices_len, c_out.vertices_len),
             indices: Vec::from_raw_parts(c_out.indices, c_out.indices_len, c_out.indices_len),
-            quant_factors: Vec::from_raw_parts(c_out.quant_factors, c_out.quant_factors_len, c_out.quant_factors_len),
+            quant_factors: Vec::from_raw_parts(
+                c_out.quant_factors,
+                c_out.quant_factors_len,
+                c_out.quant_factors_len,
+            ),
             prim_ids: Vec::from_raw_parts(c_out.prim_ids, c_out.prim_ids_len, c_out.prim_ids_len),
-            attributes: Vec::from_raw_parts(c_out.attirbutes, c_out.attributes_len, c_out.attributes_len),
+            attributes: Vec::from_raw_parts(
+                c_out.attirbutes,
+                c_out.attributes_len,
+                c_out.attributes_len,
+            ),
         };
         Ok(out)
     }
@@ -193,15 +261,17 @@ pub fn validate_default(bo: &BakeOutput, vertices: &[f32], indices: &[u32]) -> R
     if vertices.is_empty() || indices.is_empty() || bo.dgf_blocks.is_empty() {
         return Err(Error::NullInput);
     }
-   
+
     let mut valid: i32 = 0;
     println!("{:?}", bo.triangle_remap);
     let code = unsafe {
         dgfbaker_validate_default(
             &bo.to_c() as *const dgfbaker_output_c,
-            vertices.as_ptr(), vertices.len(),
-            indices.as_ptr(), indices.len(),
-            &mut valid as *mut i32
+            vertices.as_ptr(),
+            vertices.len(),
+            indices.as_ptr(),
+            indices.len(),
+            &mut valid as *mut i32,
         )
     };
     if code != 0 {
